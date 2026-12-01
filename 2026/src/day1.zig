@@ -14,18 +14,18 @@ const SortCtx = struct {
     }
 };
 
-pub fn shared(io: Io, allocator: Allocator) !struct { u32, u32 } {
-    const content = try lib.getFileContent(io, allocator, file_path);
+pub fn result(config: lib.Config) !struct { u32, u32 } {
+    const content = try lib.getFileContent(config, file_path);
     std.debug.assert(@mod(content.len, 4) == 0);
 
-    var key_list = try std.ArrayList([]const u8).initCapacity(allocator, content.len / 4);
-    defer key_list.deinit(allocator);
+    var key_list = try std.ArrayList([]const u8).initCapacity(config.allocator, content.len / 4);
+    defer key_list.deinit(config.allocator);
 
-    var value_list = try std.ArrayList(usize).initCapacity(allocator, content.len / 4);
-    defer value_list.deinit(allocator);
+    var value_list = try std.ArrayList(usize).initCapacity(config.allocator, content.len / 4);
+    defer value_list.deinit(config.allocator);
 
-    var map = try std.StringArrayHashMapUnmanaged(usize).init(allocator, key_list.items, value_list.items);
-    try map.ensureTotalCapacity(allocator, content.len / 4);
+    var map = try std.StringArrayHashMapUnmanaged(usize).init(config.allocator, key_list.items, value_list.items);
+    try map.ensureTotalCapacity(config.allocator, content.len / 4);
 
     var idx: usize = 0;
     while (idx < content.len) {

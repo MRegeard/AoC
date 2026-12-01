@@ -4,38 +4,36 @@ const Allocator = std.mem.Allocator;
 
 const tws: []const u8 = "  "; // tws: two white space; for printing
 
-pub fn getFileContent(io: Io, allocator: Allocator, file_path: []const u8) ![]u8 {
-    const file = try Io.Dir.cwd().openFile(io, file_path, .{});
-    defer file.close(io);
+pub const Config = struct {
+    const Self = @This();
+
+    io: Io,
+    allocator: Allocator,
+
+    pub fn init(io: Io, allocator: Allocator) Config {
+        return .{ .io = io, .allocator = allocator };
+    }
+
+    pub fn initFromInit(init_process: std.process.Init) Config {
+        return .init(init_process.io, init_process.arena.allocator());
+    }
+};
+
+pub fn getFileContent(config: Config, file_path: []const u8) ![]u8 {
+    const file = try Io.Dir.cwd().openFile(config.io, file_path, .{});
+    defer file.close(config.io);
 
     var buf: [1024]u8 = undefined;
-    var file_reader = file.reader(io, &buf);
+    var file_reader = file.reader(config.io, &buf);
     const reader = &file_reader.interface;
 
-    const content = try reader.allocRemaining(allocator, .unlimited);
+    const content = try reader.allocRemaining(config.allocator, .unlimited);
     return content;
 }
 
-pub fn getResults(comptime day: type, io: Io, allocator: Allocator) !Result(day) {
+pub fn getResults(comptime day: type, config: Config) !Result(day) {
     var res: Result(day) = .{};
-    const res_info = @typeInfo(Result(day)).@"struct";
-    const fields = res_info.fields;
-    const p1_child = @typeInfo(fields[0].type).optional.child;
-    const p2_child = @typeInfo(fields[1].type).optional.child;
-    if (Result(day).shared) {
-        res.p1, res.p2 = try day.shared(io, allocator);
-        return res;
-    }
-    if (@typeInfo(p1_child) == .void) {
-        return res;
-    } else {
-        res.p1 = try day.puzzle1(io, allocator);
-    }
-    if (@typeInfo(p2_child) == .void) {
-        return res;
-    } else {
-        res.p2 = try day.puzzle2(io, allocator);
-    }
+    res.p1, res.p2 = try day.result(config);
     return res;
 }
 
@@ -53,13 +51,12 @@ fn ReturnOf(comptime T: type, comptime decl_name: []const u8) type {
 }
 
 pub fn Result(comptime day: type) type {
-    const ret_p1, const ret_p2, const is_shared = blk: {
-        if (@hasDecl(day, "shared")) {
-            const ReturnTuple = Payload(@typeInfo(@TypeOf(day.shared)).@"fn".return_type.?);
+    const ret_p1, const ret_p2 = blk: {
+        if (@hasDecl(day, "result")) {
+            const ReturnTuple = Payload(@typeInfo(@TypeOf(day.result)).@"fn".return_type.?);
             const fields = @typeInfo(ReturnTuple).@"struct".fields;
-            break :blk .{ fields[0].type, fields[1].type, true };
-        }
-        break :blk .{ ReturnOf(day, "puzzle1"), ReturnOf(day, "puzzle2"), false };
+            break :blk .{ fields[0].type, fields[1].type };
+        } else @compileError("Missing `result` declaration in " ++ @typeName(day));
     };
 
     return struct {
@@ -69,7 +66,6 @@ pub fn Result(comptime day: type) type {
             while (i > 0 and std.ascii.isDigit(day_str[i - 1])) i -= 1;
             break :blk "Day " ++ day_str[i..];
         };
-        pub const shared = is_shared;
         p1: ?ret_p1 = null,
         p2: ?ret_p2 = null,
 
