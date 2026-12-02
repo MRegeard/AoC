@@ -14,7 +14,7 @@ const SortCtx = struct {
     }
 };
 
-pub fn result(config: lib.Config) !struct { u32, u32 } {
+pub fn results(config: lib.Config) !struct { u32, u32 } {
     const content = try lib.getFileContent(config, file_path);
     std.debug.assert(@mod(content.len, 4) == 0);
 

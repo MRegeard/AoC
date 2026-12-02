@@ -33,7 +33,7 @@ pub fn getFileContent(config: Config, file_path: []const u8) ![]u8 {
 
 pub fn getResults(comptime day: type, config: Config) !Result(day) {
     var res: Result(day) = .{};
-    res.p1, res.p2 = try day.result(config);
+    res.p1, res.p2 = try day.results(config);
     return res;
 }
 
@@ -52,8 +52,8 @@ fn ReturnOf(comptime T: type, comptime decl_name: []const u8) type {
 
 pub fn Result(comptime day: type) type {
     const ret_p1, const ret_p2 = blk: {
-        if (@hasDecl(day, "result")) {
-            const ReturnTuple = Payload(@typeInfo(@TypeOf(day.result)).@"fn".return_type.?);
+        if (@hasDecl(day, "results")) {
+            const ReturnTuple = Payload(@typeInfo(@TypeOf(day.results)).@"fn".return_type.?);
             const fields = @typeInfo(ReturnTuple).@"struct".fields;
             break :blk .{ fields[0].type, fields[1].type };
         } else @compileError("Missing `result` declaration in " ++ @typeName(day));
