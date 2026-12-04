@@ -32,43 +32,22 @@ pub fn results(config: lib.Config) !struct { usize, usize } {
     return .{ p1, p2 };
 }
 
-pub fn getFurtherColor(color_count: []usize) u8 {
-    for (color_count[0..optimal_sequence.len], optimal_sequence) |*count, color| {
-        if (count.* != 0) {
-            count.* -= 1;
-            return color;
-        }
-    }
-    unreachable;
-}
-
-pub fn isAllZeros(color_count: [6]usize) bool {
-    return std.mem.eql(usize, &color_count, &[6]usize{ 0, 0, 0, 0, 0, 0 });
-}
-
 pub fn puzzle2(content: []const u8) usize {
-    var color_count: [6]usize = .{ 0, 0, 0, 0, 0, 0 };
-
+    var counts: [color_sequence.len]usize = @splat(0);
+    for (content) |b| {
+        if (b == '\n') break;
+        counts[colorIndex(b)] += 1;
+    }
     var color_ring = Ring{};
 
-    for (content) |b| {
-        switch (b) {
-            'r' => color_count[0] += 1,
-            'v' => color_count[1] += 1,
-            'b' => color_count[2] += 1,
-            'g' => color_count[3] += 1,
-            'y' => color_count[4] += 1,
-            'o' => color_count[5] += 1,
-            '\n' => break,
-            else => @panic("THIS SHOULD NOT BE POSSIBLE !"),
-        }
+    var distance: usize = 0;
+
+    for (optimal_sequence) |color| {
+        const count = counts[colorIndex(color)];
+        if (count == 0) continue;
+        distance += color_ring.step(color) + color_sequence.len * (count - 1);
     }
 
-    var distance: usize = 0;
-    while (!isAllZeros(color_count)) {
-        const next_byte = getFurtherColor(&color_count);
-        distance += color_ring.step(next_byte);
-    }
     return distance;
 }
 
