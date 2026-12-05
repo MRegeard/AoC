@@ -90,3 +90,11 @@ pub fn Result(comptime day: type) type {
         }
     };
 }
+
+pub fn runner(comptime day: type) fn (Config) anyerror!Result(day) {
+    return struct {
+        fn run(config: Config) anyerror!Result(day) {
+            return getResults(day, config);
+        }
+    }.run;
+}

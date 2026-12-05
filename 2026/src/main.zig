@@ -6,6 +6,14 @@ const day3 = @import("day3.zig");
 const day4 = @import("day4.zig");
 const lib = @import("aoclib");
 
+const days = .{ day1, day2, day3, day4 };
+
+fn FuturesOf(comptime day_tuple: anytype) type {
+    var types: [day_tuple.len]type = undefined;
+    inline for (day_tuple, 0..) |d, i| types[i] = Io.Future(anyerror!lib.Result(d));
+    return @Tuple(&types);
+}
+
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
 
@@ -15,21 +23,19 @@ pub fn main(init: std.process.Init) !void {
 
     const config: lib.Config = .initFromInit(init);
 
-    const res_day1 = try lib.getResults(day1, config);
-    try writer.print("{f}\n", .{res_day1});
-    try writer.writeByte('\n');
+    var futures: FuturesOf(days) = undefined;
+    inline for (days, 0..) |day, i| {
+        futures[i] = io.async(lib.runner(day), .{config});
+    }
+    defer {
+        inline for (0..days.len) |i| {
+            if (futures[i].cancel(io)) |_| {} else |_| {}
+        }
+    }
 
-    const res_day2 = try lib.getResults(day2, config);
-    try writer.print("{f}\n", .{res_day2});
-    try writer.writeByte('\n');
-
-    const res_day3 = try lib.getResults(day3, config);
-    try writer.print("{f}\n", .{res_day3});
-    try writer.writeByte('\n');
-
-    const res_day4 = try lib.getResults(day4, config);
-    try writer.print("{f}\n", .{res_day4});
-    try writer.writeByte('\n');
-
+    inline for (0..days.len) |i| {
+        const res = try futures[i].await(io);
+        try writer.print("{f}\n\n", .{res});
+    }
     try writer.flush();
 }
