@@ -3,6 +3,7 @@ const Io = std.Io;
 const day1 = @import("day1.zig");
 const day2 = @import("day2.zig");
 const day3 = @import("day3.zig");
+const day4 = @import("day4.zig");
 const lib = @import("aoclib");
 
 pub fn main(init: std.process.Init) !void {
@@ -24,6 +25,10 @@ pub fn main(init: std.process.Init) !void {
 
     const res_day3 = try lib.getResults(day3, config);
     try writer.print("{f}\n", .{res_day3});
+    try writer.writeByte('\n');
+
+    const res_day4 = try lib.getResults(day4, config);
+    try writer.print("{f}\n", .{res_day4});
     try writer.writeByte('\n');
 
     try writer.flush();
