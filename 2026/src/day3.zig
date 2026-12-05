@@ -81,10 +81,12 @@ fn getSquare(i: usize, j: usize, square_length: usize) Square {
     );
 }
 
-fn getAllSquare(allocator: Allocator, i: usize, j: usize, square_length: usize, table: [][]const u8, list: *std.ArrayList(Square)) !void {
+fn checkAllSquares(i: usize, j: usize, square_length: usize, table: [][]const u8) usize {
     const i_i: isize = @intCast(i);
     const j_i: isize = @intCast(j);
     const square_length_i: isize = @intCast(square_length);
+
+    var count: usize = 0;
 
     for (0..square_length - 1) |offset| {
         const offset_i: isize = @intCast(offset);
@@ -95,9 +97,12 @@ fn getAllSquare(allocator: Allocator, i: usize, j: usize, square_length: usize, 
             .{ .i = i_i + square_length_i - 1, .j = j_i + square_length_i - 1 - 2 * offset_i },
         );
         if (isValidSquare(square, table)) {
-            try list.append(allocator, square);
+            if (checkTrees(table, square)) {
+                count += 1;
+            }
         }
     }
+    return count;
 }
 
 pub fn results(config: lib.Config) !struct { usize, usize } {
@@ -112,10 +117,10 @@ pub fn results(config: lib.Config) !struct { usize, usize } {
         table.appendAssumeCapacity(line);
     }
 
-    return .{ puzzle1(table.items), try puzzle2(table.items, config) };
+    return .{ puzzle1(table.items), puzzle2(table.items) };
 }
 
-pub fn puzzle2(table: [][]const u8, config: lib.Config) !usize {
+pub fn puzzle2(table: [][]const u8) usize {
     const n_rows = table.len;
     const n_cols = table[0].len;
 
@@ -123,20 +128,10 @@ pub fn puzzle2(table: [][]const u8, config: lib.Config) !usize {
 
     var number_squares: usize = 0;
 
-    var square_list: std.ArrayList(Square) = try .initCapacity(config.allocator, 100);
-    defer square_list.deinit(config.allocator);
-
     while (square_size > 1) : (square_size -= 1) {
         for (0..n_rows) |i| {
             for (0..n_cols) |j| {
-                try getAllSquare(config.allocator, i, j, square_size, table, &square_list);
-                defer square_list.clearRetainingCapacity();
-
-                for (square_list.items) |square| {
-                    if (checkTrees(table, square)) {
-                        number_squares += 1;
-                    }
-                }
+                number_squares += checkAllSquares(i, j, square_size, table);
             }
         }
     }
