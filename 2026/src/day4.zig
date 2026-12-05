@@ -17,8 +17,6 @@ pub fn results(config: lib.Config) !struct { usize, usize } {
     const content = try lib.getFileContent(config, file_path);
     const n_line = std.mem.countScalar(u8, content, '\n');
 
-    std.debug.print("N: {d}\n", .{content.len - n_line});
-
     var list: std.ArrayList(u8) = try .initCapacity(config.allocator, content.len - n_line + 1);
     defer list.deinit(config.allocator);
 
@@ -26,8 +24,6 @@ pub fn results(config: lib.Config) !struct { usize, usize } {
     while (it.next()) |line| {
         list.appendSliceAssumeCapacity(line);
     }
-
-    std.debug.print("list size: {d}\n", .{list.items.len});
 
     return .{ try puzzle1(content), try puzzle2(list.items) };
 }
