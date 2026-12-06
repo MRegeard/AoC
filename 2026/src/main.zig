@@ -4,9 +4,10 @@ const day1 = @import("day1.zig");
 const day2 = @import("day2.zig");
 const day3 = @import("day3.zig");
 const day4 = @import("day4.zig");
+const day5 = @import("day5.zig");
 const lib = @import("aoclib");
 
-const days = .{ day1, day2, day3, day4 };
+const days = .{ day1, day2, day3, day4, day5 };
 
 fn FuturesOf(comptime day_tuple: anytype) type {
     var types: [day_tuple.len]type = undefined;
